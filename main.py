@@ -1,24 +1,45 @@
-from poker_engine import PokerTable, Player, Evalute_combination
+from core.table import PokerTable
+from core.models import Player
+import os
 
 class Main_Game_Loop:
-       
-    def Game_Loop(board, players):
-        while poker_table.players[0].stack > 0 and poker_table.players[1].stack > 0:
+    def __init__(self):
+        self.poker_table = PokerTable([Player("Hero", 2000), Player("Villain", 2000)])
+    def render_table(self, state: dict):
+        #os.system('cls' if os.name == 'nt' else 'clear')
+        state = self.poker_table.get_state_for_player(self.poker_table.current_turn_idx)
+        print("-|------------------------------------------------------------------------------------------------|")
+        print(f"|-{state["villain"]["hand"]}--{state["villain"]["current_bet"]}--{state["villain"]["hand"]}------|")
+        print("-|------------------------------------------------------------------------------------------------|")
+        print(f"|-------------------------{f"Текущий размер банка: {state['pot']}"}------------------------------|")
+        print(f"|------------{f"Борд: {state["board"]}"}---------------------------------------------------------|")
+        print("-|------------------------------------------------------------------------------------------------|")
+        print(f"|-{state["hero"]["hand"]}--{state["hero"]["current_bet"]}--{state["hero"]["hand_name"]}----------|")
+        print("-|------------------------------------------------------------------------------------------------|")
 
-            poker_table.start_hand()
+    def render_showdown(self, state: dict):
+        state = self.poker_table.get_state_for_player(self.poker_table.current_turn_idx)
+        self.poker_table.resolve_winner()
+        state = self.poker_table.get_state_for_player(self.poker_table.current_turn_idx)
+        if state['winning_hand_name'] == None:
+            print(f"Победитель: {state['winner_name']} (оппонент сбросил карты)")
+        print(f"Победитель: {state['winner_name']}, выигравшая комбинация: {state['winning_hand_name']}")
+        input("Нажмите Enter, чтобы начать следующую раздачу...")
 
-            while poker_table.stage != "SHOWDOWN":
-                current_player = poker_table.players[poker_table.current_turn_idx]
-                print(current_player.hand)
-                print(current_player.stack)
+    def Game_Loop(self):
+        while self.poker_table.players[0].stack > 0 and self.poker_table.players[1].stack > 0:
+
+            self.poker_table.start_hand()
+
+            while self.poker_table.stage != "SHOWDOWN":
+                state = self.poker_table.get_state_for_player(self.poker_table.current_turn_idx)
+                self.render_table(state = state)
                 
-                print(poker_table.stage)
-                print(poker_table.board)
-                print(f"Текущий пот: {poker_table.pot}")
-                print(poker_table.players[poker_table.current_turn_idx].name)
-                print(poker_table.players[poker_table.current_turn_idx].hand)
-                print(f" Сколько нужно доставить : {poker_table.current_max_bet - current_player.current_bet}")
-                    
+                to_call = state["current_max_bet"] - state["hero"]["current_bet"]
+                if to_call > 0:
+                    print(f"Текущий игрок: {state['hero']['name']}, нужно доставить: {to_call}")
+                elif to_call == 0:
+                    print(f"Текущий игрок: {state['hero']['name']}, можно чекнуть или рейзнуть")
 
                 user_action = input("Введите действие (fold / check / call / raise): ").strip().lower()
                 raise_amount = 0
@@ -29,23 +50,39 @@ class Main_Game_Loop:
                         print("Нужно ввести целое число")
                         continue
 
-
-                poker_table.handle_action(user_action, raise_amount)
-
-            poker_table.resolve_winner()
-            evalute_combination = Evalute_combination()
-            hand_0, hand_1, score_0, score_1, hand_name_0, hand_name_1 = (
-            evalute_combination.Evalute_Combination(
-            poker_table.board, poker_table.players
-                                                    )
-                                                                            )
-            print(f"{poker_table.player_winner.name} ({poker_table.player_winner.hand}): {hand_name_0}")
-            
+                elif user_action =="check" and state["current_max_bet"] != state["hero"]["current_bet"]:
+                    print (f"Нельзя чекнуть, нужно доставить {to_call}")
+                    continue
+                self.poker_table.handle_action(user_action, raise_amount)
+                
+                
+                if self.poker_table.stage == "SHOWDOWN":
+                    state = self.poker_table.get_state_for_player(self.poker_table.current_turn_idx)
+                    self.render_showdown(state = state) 
 
 if __name__ == "__main__":
-    poker_table = PokerTable([Player("Hero", 2000), Player("Villain", 2000)])
+    
     game_loop = Main_Game_Loop()
-    game_loop.Game_Loop(players = "Hero")
+    game_loop.Game_Loop()
     #poker_table.start_hand()
      
     
+
+    #print(state["stage"])
+                        #print(state["villain"]["hand"])
+                        #print(state["hero"]["hand"])
+                        #current_player = self.poker_table.players[self.poker_table.current_turn_idx]
+    
+                        #print(state["hero"]["hand_name"])
+                        #print(state["hero"]["stack"])
+                        #print(state["villain"]["stack"])
+                        
+                        #print(state["board"])
+                        #print(f"Текущий пот: {state['pot']}")
+                        #print(state["hero"]["name"])
+                        #print(state["villain"]["name"])
+                        #print(state["hero"]["current_bet"])
+                        #print(state["villain"]["current_bet"])
+                        #print(f" Сколько нужно доставить : {state['current_max_bet'] - state['hero']['current_bet']}")               
+                        #print(f"Текущий игрок: {current_player.name}")
+                        #print(f"Текущий ход: {state['current_turn_idx']}")

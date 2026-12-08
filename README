@@ -55,12 +55,27 @@
 ################################################################################################################################
 ASCII
 poker_project/
-├── core/                  # Всё игровое ядро (чистый Python, без сети и ввода)
-│   ├── __init__.py        # Пустой файл (делает папку пакетом Python)
-│   ├── models.py          # Базовые сущности: Card, Deck, Player
-│   ├── evaluator.py       # Оценка комбинаций (обёртка над treys)
-│   └── table.py           # Главный контроллер игры: PokerTable
-├── tests/                 # Все автотесты
-│   ├── __init__.py
-│   └── test_table.py      # Ваши тесты на pytest
-└── main.py                # Точка входа для запуска консольной версии
+├── core/                  # Чистый Python. Никакого импорта fastapi или websockets!
+│   ├── models.py
+│   ├── evaluator.py
+│   ├── exceptions.py      # Свои ошибки игры (InvalidActionError и т.д.)
+│   └── table.py           # + метод get_state_for_player()
+├── services/              # Связующий слой (в будущем здесь будет Redis и БД)
+│   └── room_service.py    # Управление столами и обработка ходов
+├── api/                   # Только FastAPI, WebSockets и Pydantic-схемы
+│   ├── ws_manager.py      # Хранение активных WebSocket-соединений
+│   └── server.py          # Роуты и точка входа для uvicorn
+├── frontend/              # HTML + Pico.css + JS
+├── tests/                 # Тесты ядра и (позже) веб-слоя
+└── main.py
+
+
+
+Архитектурный обзор связей
+
+
+Слой / Модуль	Отвечает за	Знает о	Не должен знать о
+core/ (PokerTable)	Правила покера, стейт-машина, скрытие карт	Только о себе и treys	FastAPI, WebSockets, словаре комнат
+services/ (RoomService)	Хранение столов, проверка очереди хода, маппинг ошибок	PokerTable из core/	WebSocket-объектах, HTTP-заголовках, JSON-обёртках
+api/ws_manager.py	Учёт активных сокетов, рассылка персонального стейта	WebSocket (FastAPI), интерфейсе получения стейта	Правилах покера, комбинациях, расчёте банка
+api/server.py	Роутинг, парсинг входящего JSON, цикл жизни сокета	RoomService, ConnectionManager	Внутренних атрибутах PokerTable (колоде, картах)

@@ -1,4 +1,5 @@
-from poker_engine import PokerTable, Player, Card
+from core.table import PokerTable
+from core.models import Player, Card
 import pytest
 
 
