@@ -27,6 +27,8 @@ class PokerTable:
         self.actions_in_round = 0
         self.who_is_dealer = 0
         self.who_is_dealer = random.randint(1, 20)
+        self.player_winner = None
+        self.winning_hand_name = None
 
     def start_hand(self):
         self.deck = Deck()
@@ -68,27 +70,26 @@ class PokerTable:
         if action == "fold":
             self.stage = "SHOWDOWN"
             player.is_folded = True
+            self.resolve_winner()
             return
             
 
         elif action == "check":
             if player.current_bet != self.current_max_bet:
-                print("Чек невозможен")
-                return
-            
-
+                raise ValueError("Ошибка, Чек невозможен")
+             
         elif action == "call":
             if player.current_bet >= self.current_max_bet:
-                print("Ошибка")
-                return
+                raise ValueError("Ошибка")
+        
             to_call = self.current_max_bet - player.current_bet
             self.pot += player.bet(to_call)
             
 
         elif action == "raise":
             if amount <= self.current_max_bet:
-                print("Рейз должен быть выше текущей ставки")
-                return
+                raise ValueError("Рейз должен быть выше текущей ставки")
+    
             to_call = amount - player.current_bet
             self.pot += player.bet(to_call)
             self.current_max_bet = player.current_bet
@@ -130,6 +131,7 @@ class PokerTable:
            
         elif self.stage == "RIVER":    
             self.stage = "SHOWDOWN"
+            self.resolve_winner()
 
 
     def resolve_winner(self):
@@ -193,6 +195,6 @@ class PokerTable:
             "stage": self.stage,
             "current_turn_idx": self.current_turn_idx,
             "dealer_idx": self.dealer_idx,
-            "winner_name": self.player_winner, 
+            "winner_name": self.player_winner.name if self.player_winner else None, 
             "winning_hand_name": self.winning_hand_name
         }

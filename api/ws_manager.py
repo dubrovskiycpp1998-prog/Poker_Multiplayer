@@ -28,9 +28,12 @@ class ConnectionManager:
                 self.active_connections.pop(table_id, None)
 
     async def broadcast_state(self, table_id: str, room_service: RoomService):
-        for player_idx, ws in self.active_connections.get(table_id, {}).items():
+        for player_idx, ws in list(self.active_connections.get(table_id, {}).items()):
             state = room_service.get_player_state(table_id, player_idx)
-            await ws.send_json({"type": "state", "data": state})
+            try:
+                await ws.send_json({"type": "state", "data": state})
+            except Exception:
+                self.disconnect(table_id, player_idx)
 
     async def send_error(self, table_id: str, player_idx: int, message: str):
         ws = self.active_connections.get(table_id, {}).get(player_idx)
