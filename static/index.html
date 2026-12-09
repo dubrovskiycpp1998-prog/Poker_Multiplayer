@@ -1,0 +1,81 @@
+ <!DOCTYPE html>
+ <html lang="ru">
+ <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+ <link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+
+<style>
+    :root {
+    --pico-border-radius: 2rem;
+    --pico-typography-spacing-vertical: 1.5rem;
+    --pico-form-element-spacing-vertical: 1rem;
+    --pico-form-element-spacing-horizontal: 1.25rem;
+  }
+  h1 {
+    --pico-font-family: Roboto;
+    --pico-font-weight: 400;
+    --pico-typography-spacing-vertical: 0.5rem;
+  }
+</style>
+</head>
+ 
+<body>
+
+
+<main class="container">
+    <input id="table-id" value="room1">
+    <select id="player-idx">
+        <option value="0">Игрок 0</option>
+        <option value="1">Игрок 1</option>
+        
+    </select>
+
+    <button id="connect-btn">
+        Подключиться
+    </button>
+
+    <article>
+        <p id="stage"></p>
+        <p id="pot"></p>
+        <p id="board"></p>
+        <p id="villain"></p>
+        <p id="hero"></p>
+        <p id="hand_name"></p>
+        <p id="current_turn_idx"></p>
+        <p id="dealer_idx"></p>
+        <p id="winner"></p>
+        <p id="error-box" style="color: #e53935;"></p>
+    </article>
+
+    <input type="number" id="bet-amount" value="50">
+
+    <button data-action="fold">
+        Фолд
+    </button>
+
+    <button data-action="check">
+        Чек
+    </button>
+
+    <button data-action="call">
+        Колл
+    </button>
+
+    <button data-action="raise">
+        Рейз
+    </button>
+
+    <button id="start-hand-btn">Новая раздача</button>
+</main>
+    <script src="/static/app.js"></script>
+
+</body>
+</html>
+
+
+
+

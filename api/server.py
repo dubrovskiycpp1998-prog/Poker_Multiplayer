@@ -1,4 +1,7 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 
 from api.ws_manager import ConnectionManager
 from services.room_service import RoomService 
@@ -44,5 +47,10 @@ async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
         manager.disconnect(table_id, player_idx)
 
 
+@app.get("/")
+def read_root():    
+    return FileResponse("static/index.html")
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
     
