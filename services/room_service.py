@@ -5,31 +5,39 @@ from core.models import Player
 class RoomService:
     def __init__(self):
         self.tables: dict[str, PokerTable] = {}
-      
 
-    def create_table(self, new_table: str) -> PokerTable:
+    def _get_table(self, table_id:str) -> PokerTable:
+     
+        table = self.tables.get(table_id)
+        if table is None:
+           raise ValueError(f"Стол {table_id} не найден")
+        return table
 
-        if not new_table in self.tables:
-            table_id = PokerTable([(Player("Player 0", 2000)), (Player("Player 1", 2000))])
-            self.tables[table_id] = new_table
-        return self.tables[new_table]
+    def create_table(self,table_id: str) -> PokerTable:
+       
+        if not table_id in self.tables:
+            table = PokerTable([(Player("Player 0", 2000)), (Player("Player 1", 2000))])
+            self.tables[table_id] = table
+        return self.tables[table_id]
 
 
-    def process_action(self, table_id_name: str, player_idx: int, action: str, amount: int = 0) -> PokerTable:
-        table = self.tables.get(table_id_name)
+    def process_action(self, table_id: str, player_idx: int, action: str, amount: int = 0) -> None:
+        table = self._get_table(table_id)
 
-        if table.stage != "SHOWDOWN" and table.current_turn_idx == player_idx:
-            table.handle_action(action = action, amount = amount)
+        if table.stage == "SHOWDOWN":
+            raise ValueError("Раздача уже завершена")
 
-        elif table.current_turn_idx != player_idx:
+        if table.current_turn_idx != player_idx:
             raise ValueError("Сейчас не ваш ход")
+        
+        table.handle_action(action=action, amount=amount)
 
     def start_hand(self, table_id: str):
-        table = self.tables.get(table_id)
+        table = self._get_table(table_id)
         table.start_hand()
 
     def get_player_state(self, table_id: str, player_idx: int) -> dict:
-        table = self.tables.get(table_id)
+        table = self._get_table(table_id)
         return table.get_state_for_player(player_idx)
 
     
