@@ -24,7 +24,15 @@ document.getElementById("connect-btn").addEventListener("click", () =>
             document.getElementById("error-box").textContent = "";
             renderState(msg.data)
         }
+
+        if (msg.type === "timer")
+        {
+          document.getElementById("timer").textContent = msg.rest_time;  
+        }
+
         };
+
+        
         
 
         
@@ -38,8 +46,9 @@ function renderState(state)
     document.getElementById("villain").textContent = `${state.villain.name} | Стек: ${state.villain.stack} | Карты: ${state.villain.hand.join(" ")}`;
     document.getElementById("hero").textContent = `${state.hero.name} | Стек: ${state.hero.stack} | Карты: ${state.hero.hand.join(" ")}`;
     document.getElementById("hand_name").textContent = state.hero.hand_name || "Префлоп (ожидание флопа)";
-    document.getElementById("dealer_idx").textContent = `Дилер (SB): Player ${state.dealer_idx} | Большой блайнд (BB): Player ${1 - state.dealer_idx}`;
     document.getElementById("current_turn_idx").textContent = `Ход ${state.current_turn_idx}`;
+    document.getElementById("dealer_idx").textContent = `Дилер (SB): Player ${state.dealer_idx} твой ход | Большой блайнд (BB): Player ${1 - state.dealer_idx}`;
+    document.getElementById("to_call").textContent = `Нужно доставить: ${state.to_call}`;
     document.getElementById("winner").textContent = state.winner_name ? `Победитель: ${state.winner_name} (${state.winning_hand_name})` : "";
       
 }

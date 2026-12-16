@@ -1,5 +1,9 @@
  <!DOCTYPE html>
  <html lang="ru">
+    <!-- Подключение Pico.css 
+    метатег <meta name="color-scheme" content="light dark"> 
+    включает поддержку темной и светлой темы браузера-->
+    
  <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +12,9 @@
   rel="stylesheet"
   href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
 
+<!-- Блок <style>  переопределяет CSS-переменные Pico 
+    (--pico-border-radius: 2rem и отступы), 
+    чтобы кнопки и поля выглядели более скругленными.--> 
 <style>
     :root {
     --pico-border-radius: 2rem;
@@ -25,7 +32,9 @@
  
 <body>
 
-
+<!-- Форма подключения (верх страницы) поля, из которых JS 
+    забирает параметры, чтобы сформировать URL 
+    для WebSocket: ws://.../ws/{table_id}/{player_idx} --> 
 <main class="container">
     <input id="table-id" value="room1">
     <select id="player-idx">
@@ -34,9 +43,18 @@
         
     </select>
 
+    <!-- <button id="connect-btn"> — 
+        кнопка запуска соединения. По её id скрипт вешает 
+        обработчик клика addEventListener("click", ...) --> 
     <button id="connect-btn">
         Подключиться
     </button>
+
+    <!-- Зачем каждому свой id: при получении JSON от 
+        ConnectionManager ({"type": "state", "data": ...} 
+        или {"type": "timer", ...}) JavaScript находит нужный параграф 
+        через document.getElementById(...) 
+        и перезаписывает его текст (textContent)--> 
 
     <article>
         <p id="stage"></p>
@@ -47,11 +65,25 @@
         <p id="hand_name"></p>
         <p id="current_turn_idx"></p>
         <p id="dealer_idx"></p>
+        <p id="current_max_bet"></p>
+        <p id="to_call"></p>
+        <p id="timer"></p>
         <p id="winner"></p>
+
+        <!-- #error-box — красное поле, куда выводится текст из 
+            manager.send_error(...) (например, «Сейчас не ваш ход»).-->
         <p id="error-box" style="color: #e53935;"></p>
     </article>
 
     <input type="number" id="bet-amount" value="50">
+
+    <!--Атрибут data-action="..." на кнопках: 
+    вместо того чтобы вешать отдельный обработчик на каждую из 
+    4 кнопок (fold, check, call, raise), в HTML используется 
+    кастомный data- атрибут. 
+    Это позволяет в app.js одним циклом пройтись по всем кнопкам 
+    [data-action] и отправлять на сервер 
+    {"type": "action", "action": btn.dataset.action, ...}.-->
 
     <button data-action="fold">
         Фолд
