@@ -1,10 +1,19 @@
 import random
 from treys import Card as TreysCard 
 
+"""Создаем класс карты, колоду и игрока
+
+"""
+#############################################################################    
 class Card:
     def __init__(self, rank, suit):
         self.rank = rank
         self.suit = suit
+
+        """
+            Создаем словарь из карт от 2 до А,
+            А также лист мастей
+        """
     RANKS = {
             2: "2",
             3: "3",
@@ -32,6 +41,10 @@ class Card:
         return self.__str__()
 
     def to_treys_str(self):
+        """
+        #* Перевод мастей для библиотеки treys
+
+        """
         SUITS_TREYS = {
             "♠": "s", 
             "♣": "c", 
@@ -44,24 +57,31 @@ class Card:
         if rank_str == "10":
             rank_str = "T"
 
-
         card_str: str
         card_str = rank_str + SUITS_TREYS[self.suit]
     
         return TreysCard.new(card_str)
 
-       
-
+#############################################################################           
+"""
+    #* Генерируем колоду из 52 карт
+"""
 class Deck:
     def __init__(self):
+    #* создаем пустой список
         self.cards = []
+        #* Циклом проходимся: Берем масть и для нее берем номинал
+        #* Записываем в список self.cards каждую руку
         for suit in Card.SUITS:
             for rank in Card.RANKS:
                 self.cards.append(Card(rank, suit)) 
 
+#############################################################################    
+    #* Перемешиваем колоду
     def shuffle(self):
         random.shuffle(self.cards)
-        
+#############################################################################    
+    #* Раздача карт    
     def deal(self, count=1):
         delete_cards = []
         i = 0
