@@ -68,16 +68,23 @@ document.getElementById("connect-btn").addEventListener("click", () =>
           document.getElementById("timer").textContent = msg.rest_time;  
         }
 
-        };
-
-        
-        
-
-        
+        };  
     });
 
 function renderState(state)
 {
+    if (state.stage === "WAITING")
+    {
+        document.getElementById("stage").textContent = `Ожидание второго игрока`
+        document.getElementById("controls").style.display = "none"
+        return 
+    }
+    document.querySelectorAll("[data-action]").forEach((btn) => 
+    {
+        btn.disabled = (state.current_turn_idx !== myPlayerIdx || state.stage === "SHOWDOWN")
+    })
+    
+    document.getElementById("controls").style.display = "block"
     document.getElementById("stage").textContent = `Стадия: ${state.stage} (${state.current_turn_idx === myPlayerIdx ? "Ваш ход" : "Ход соперника"})`;
     document.getElementById("pot").textContent = `Банк: ${state.pot} (Ставка: ${state.current_max_bet})`;
     document.getElementById("board").textContent = `Борд: ${state.board.join(" ") || "—"}`;
@@ -97,9 +104,7 @@ document.querySelectorAll("[data-action]").forEach((btn) =>
         {
         if (!ws) return;
         const amount = Number(document.getElementById("bet-amount").value);
-        ws.send(JSON.stringify({ type: "action", action: btn.dataset.action, amount: amount }));  
-         
-            
+        ws.send(JSON.stringify({ type: "action", action: btn.dataset.action, amount: amount }));    
         });
         
     })

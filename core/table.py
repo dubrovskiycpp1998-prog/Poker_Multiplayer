@@ -22,7 +22,7 @@ class PokerTable:
         
         self.small_blind = small_blind
         self.big_blind = big_blind
-        self.stage = "PREFLOP"
+        self.stage = "WAITING"
         self.player_winner = player_winner
 
 

@@ -87,7 +87,8 @@ async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
 
     #*как только за стол сел второй игрок, 
     #* автоматически начинается первая раздача
-    if len(manager.active_connections.get(table_id, {})) == 2:
+    #* if room_service.get_table(table_id) проверка, что статус стола равен waiting
+    if len(manager.active_connections.get(table_id, {})) == 2 and room_service.get_table(table_id).stage in ("WAITING" or "SHOWDOWN"):
         room_service.start_hand(table_id)
 
     #*отправляет актуальное состояние стола обоим 
