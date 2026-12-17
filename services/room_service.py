@@ -47,10 +47,9 @@ class RoomService:
         self.on_timer_tick = None
        
 
-    def _get_table(self, table_id: str) -> PokerTable:
+    def get_table(self, table_id: str) -> PokerTable:
         """ 
-        _get_table (нижнее подчеркивание в начале означает 
-        «внутренний метод для своих»): 
+        get_table: 
         безопасно достает стол из словаря. 
         
 
@@ -111,7 +110,7 @@ class RoomService:
             ValueError: Валидация: на завершенность раздачи
             ValueError: Валидация, если пытается сходить не тот игрок
         """
-        table = self._get_table(table_id)
+        table = self.get_table(table_id)
         
 
         if table.stage == "SHOWDOWN":
@@ -162,7 +161,7 @@ class RoomService:
         Args:
             table_id (str): Конкретный стол
         """
-        table = self._get_table(table_id)
+        table = self.get_table(table_id)
         """
         Перед раздачей новых карт страхуется и 
         отменяет старый таймер (если он вдруг висел от прошлой 
@@ -186,7 +185,7 @@ class RoomService:
             возвращая состояние стола глазами конкретного игрока 
             (со скрытыми картами оппонента).
         """
-        table = self._get_table(table_id)  
+        table = self.get_table(table_id)  
         return table.get_state_for_player(player_idx)
 
     """ 
@@ -208,7 +207,7 @@ class RoomService:
         max_timer = 30
 
         #* Привязка таймера к конкретному table_id
-        table = self._get_table(table_id)
+        table = self.get_table(table_id)
         player = table.players[player_idx]
 
         try:
