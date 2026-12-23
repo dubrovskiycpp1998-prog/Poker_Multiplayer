@@ -29,11 +29,11 @@ class PokerTable:
         self.board = []
         self.pot = 0
         self.current_max_bet = 0
-        self.dealer_idx = 0
+        self.dealer_idx = random.randint(0, 1)
         self.current_turn_idx = 0
         self.actions_in_round = 0
-        self.who_is_dealer = 0
-        self.who_is_dealer = random.randint(1, 20)
+        #self.who_is_dealer = 0
+        #self.who_is_dealer = random.randint(1, 20)
         self.player_winner = None
         self.winning_hand_name = None
 
@@ -66,13 +66,9 @@ class PokerTable:
         #*      зависимости от того, кто является дилером
         ##################################################
 
-        if self.who_is_dealer % 2 == 0:
-            sb_idx = self.dealer_idx
-            bb_idx = (self.dealer_idx + 1) % 2
-        else:
-            sb_idx = (self.dealer_idx + 1) % 2
-            bb_idx = self.dealer_idx
-
+        sb_idx = self.dealer_idx
+        bb_idx = (self.dealer_idx + 1) % 2
+        
         self.pot += self.players[sb_idx].bet(self.small_blind)
         self.pot += self.players[bb_idx].bet(self.big_blind)
 

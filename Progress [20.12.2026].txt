@@ -1,0 +1,30 @@
+Привет! Я разрабатываю пет-проект: мультиплеерный веб-покер (Heads-Up Texas Hold'em) на Python.
+
+Стек и архитектура проекта
+
+• Backend: Python 3.12, FastAPI, WebSockets, treys (оценка комбинаций).
+• Frontend: HTML + Pico.css + минимальный нативный JS (static/index.html, static/app.js).
+• Хранилище и тесты (в процессе): Redis (оперативное состояние столов), PostgreSQL + SQLAlchemy 2.0 (аккаунты, балансы, история рук), pytest, Docker.
+• Слои:
+	1. core/ (models.py, evaluator.py, table.py) — чистая игровая логика без сети.
+	2. services/ (room_service.py) — контроллер столов, валидация ходов и асинхронные таймеры (asyncio.Task).
+	3. api/ (ws_manager.py, server.py) — WebSocket-менеджер, точка сборки и коллбэки (on_state_changed, on_timer_tick).
+
+Правила нашей работы
+
+• Я пишу весь код самостоятельно. Не пиши за меня готовые листинги кода — давай только архитектурные подсказки, разбор моих ошибок и пошаговые спецификации.
+
+Что уже сделано и работает
+
+• Ядро игры (Card, Deck, Player, HandEvaluator, PokerTable) и базовые unit-тесты на pytest.
+• Мультиплеер в вебе через WebSockets:
+	• Стол создается со стадией "WAITING", первый игрок видит экран ожидания со скрытым блоком #controls.
+	• При подключении второго игрока автоматически стартует первая раздача (start_hand), запускается таймер на 30 сек с авточеком/автофолдом.
+	• Работают ходы (fold, check, call, raise), смена улиц, шоудаун и кнопка «Новая раздача».
+• Правки влиты в ветку main на GitHub через Pull Request.
+
+Текущая задача (куда идем дальше)
+
+Начинаем этап подключения Redis для хранения активного состояния столов вместо словаря self.tables в памяти:
+1. Шаг 1 (сейчас): В новой ветке feat/redis-storage добавить методы сериализации to_dict() и @classmethod from_dict(cls, data) в Card, Deck, Player (core/models.py) и PokerTable (core/table.py), затем проверить их тестом в pytest.
+2. Шаг 2: Поднять Redis локально через Docker, подключить redis.asyncio в FastAPI и перевести RoomService на хранение столов в Redis.
