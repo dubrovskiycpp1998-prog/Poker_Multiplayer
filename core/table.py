@@ -77,7 +77,7 @@ class PokerTable:
 
 ####################################################################################       
     #*Функция отвечает за действия по улицам check, raise, fold, call
-    def handle_action(self, action, amount=0):
+    def handle_action(self, action, amount = 0):
         player = self.players[self.current_turn_idx]
         self.action = action
 
@@ -128,10 +128,8 @@ class PokerTable:
                 self.next_stage()
 
 
- 
-
     """
-    #* Переключение на след улм=ицу торгов и выдача след карт борда
+    #* Переключение на след улицу торгов и выдача след карт борда
     """    
     def next_stage(self):
         
@@ -201,10 +199,16 @@ class PokerTable:
 
         #TODO Дописать условие, что если банк нечетный
         elif score_0 == score_1:
-            print("Ничья")
             
-            self.players[0].stack += self.pot // 2
-            self.players[1].stack += self.pot // 2
+            print("Ничья")
+            #* Сплит, банк четный / нечетный
+            if self.pot % 2 == 0:
+            
+                self.players[0].stack += self.pot // 2
+                self.players[1].stack += self.pot // 2
+            else:
+                self.players[self.big_blind].stack += self.pot // 2
+                self.players[self.small_blind].stack += self.pot // 2 + 1
 
         #* Обнуление пота, на след раздачу
         self.pot = 0

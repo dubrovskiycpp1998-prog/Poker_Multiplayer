@@ -15,15 +15,43 @@
 
 """
 
+import asyncio
+
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
+import redis.asyncio as redis
+import os
 
 
 from api.ws_manager import ConnectionManager
-from services.room_service import RoomService 
+from services.room_service import RoomService
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
+    redis_client = redis.from_url(redis_url, decode_responses = True)
+
+    worker_task = None
+    try:
+        await redis_client.ping() 
+        room_service.redis = redis_client
+        worker_task = asyncio.create_task(room_service.run_timer_worker())
+
+        yield
+        
+    except Exception as e:
+        raise ValueError(f"Произошла ошибка {e}")
+    
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            await asyncio.gather(worker_task, return_exceptions = True)
+            await redis_client.aclose()
+    
+
+app = FastAPI(lifespan=lifespan)
 
 room_service = RoomService()
 manager = ConnectionManager()
@@ -83,13 +111,13 @@ async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
     
     #* room_service.create_table(table_id) — создает стол 
     #* (или ничего не делает, если первый игрок его уже создал).
-    room_service.create_table(table_id)
+    await room_service.create_table(table_id)
 
     #*как только за стол сел второй игрок, 
     #* автоматически начинается первая раздача
     #* if room_service.get_table(table_id) проверка, что статус стола равен waiting
-    if len(manager.active_connections.get(table_id, {})) == 2 and room_service.get_table(table_id).stage in ("WAITING" or "SHOWDOWN"):
-        room_service.start_hand(table_id)
+    if len(manager.active_connections.get(table_id, {})) == 2 and ((await room_service.get_table(table_id)).stage) in ("WAITING", "SHOWDOWN"):
+        await room_service.start_hand(table_id)
 
     #*отправляет актуальное состояние стола обоим 
     #* (или первому ожидающему).
@@ -114,7 +142,7 @@ async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
             try:
                 msg_type = data.get("type")
                 if msg_type == "start_hand":
-                    room_service.start_hand(table_id)
+                    await room_service.start_hand(table_id)
                     await manager.broadcast_state(table_id, room_service)
                 elif msg_type == "action":
                     action = data.get("action")
@@ -147,5 +175,8 @@ def read_root():
 #* подключает папку static, чтобы браузер мог загружать из нее 
     #* JS-скрипты и CSS-стили.
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+    
 
     
