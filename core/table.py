@@ -29,11 +29,11 @@ class PokerTable:
         self.board = []
         self.pot = 0
         self.current_max_bet = 0
-        self.dealer_idx = 0
+        self.dealer_idx = random.randint(0, 1)
         self.current_turn_idx = 0
         self.actions_in_round = 0
-        self.who_is_dealer = 0
-        self.who_is_dealer = random.randint(1, 20)
+        #self.who_is_dealer = 0
+        #self.who_is_dealer = random.randint(1, 20)
         self.player_winner = None
         self.winning_hand_name = None
 
@@ -66,13 +66,9 @@ class PokerTable:
         #*      зависимости от того, кто является дилером
         ##################################################
 
-        if self.who_is_dealer % 2 == 0:
-            sb_idx = self.dealer_idx
-            bb_idx = (self.dealer_idx + 1) % 2
-        else:
-            sb_idx = (self.dealer_idx + 1) % 2
-            bb_idx = self.dealer_idx
-
+        sb_idx = self.dealer_idx
+        bb_idx = (self.dealer_idx + 1) % 2
+        
         self.pot += self.players[sb_idx].bet(self.small_blind)
         self.pot += self.players[bb_idx].bet(self.big_blind)
 
@@ -81,7 +77,7 @@ class PokerTable:
 
 ####################################################################################       
     #*Функция отвечает за действия по улицам check, raise, fold, call
-    def handle_action(self, action, amount=0):
+    def handle_action(self, action, amount = 0):
         player = self.players[self.current_turn_idx]
         self.action = action
 
@@ -132,10 +128,8 @@ class PokerTable:
                 self.next_stage()
 
 
- 
-
     """
-    #* Переключение на след улм=ицу торгов и выдача след карт борда
+    #* Переключение на след улицу торгов и выдача след карт борда
     """    
     def next_stage(self):
         
@@ -205,10 +199,16 @@ class PokerTable:
 
         #TODO Дописать условие, что если банк нечетный
         elif score_0 == score_1:
-            print("Ничья")
             
-            self.players[0].stack += self.pot // 2
-            self.players[1].stack += self.pot // 2
+            print("Ничья")
+            #* Сплит, банк четный / нечетный
+            if self.pot % 2 == 0:
+            
+                self.players[0].stack += self.pot // 2
+                self.players[1].stack += self.pot // 2
+            else:
+                self.players[self.big_blind].stack += self.pot // 2
+                self.players[self.small_blind].stack += self.pot // 2 + 1
 
         #* Обнуление пота, на след раздачу
         self.pot = 0

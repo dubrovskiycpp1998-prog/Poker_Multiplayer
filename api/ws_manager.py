@@ -102,7 +102,7 @@ class ConnectionManager:
         #* вызывает RuntimeError: dictionary changed size during iteration — 
         #* list()
         for player_idx, ws in list(self.active_connections.get(table_id, {}).items()):
-            state = room_service.get_player_state(table_id, player_idx)
+            state = await room_service.get_player_state(table_id, player_idx)
             try:
                 await ws.send_json({"type": "state", "data": state})
             except Exception:
