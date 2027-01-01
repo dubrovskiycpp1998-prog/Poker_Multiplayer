@@ -98,17 +98,21 @@ class Deck:
 class Player:
     def __init__(self, name, 
                  stack,
+                 user_id: int | None = None,
                  is_all_in = False,  
                  current_bet = 0, 
                  is_folded = False,
                  ):
         self.name = name
         self.stack = stack
+        self.user_id = user_id
         self.current_bet = current_bet
         self.is_folded = is_folded
         self.is_all_in = is_all_in
+        
 
         self.hand = []
+        
 
     def __str__(self):
         return self.name

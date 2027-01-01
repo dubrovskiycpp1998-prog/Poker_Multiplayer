@@ -39,6 +39,7 @@ class PlayerSchema(BaseModel):
     is_folded: bool
     is_all_in: bool
     hand: list[CardSchema]
+    user_id: int | None = None
 
     @classmethod 
     def from_domain(cls, obj):
@@ -49,12 +50,24 @@ class PlayerSchema(BaseModel):
         is_folded = obj.is_folded
         is_all_in = obj.is_all_in
         hand = [CardSchema.from_domain(c) for c in obj.hand]
-        return cls(name = name, stack = stack, current_bet = current_bet, is_folded = is_folded, is_all_in = is_all_in, hand = hand)
+        user_id = obj.user_id
+        return cls(name = name, stack = stack, 
+                   current_bet = current_bet, 
+                   is_folded = is_folded, 
+                   is_all_in = is_all_in, 
+                   hand = hand,
+                   user_id = user_id)
         
             
     def to_domain(self):
 
-        player = Player(name = self.name, stack = self.stack, current_bet = self.current_bet, is_folded = self.is_folded, is_all_in = self.is_all_in)
+        player = Player(name = self.name, 
+                        stack = self.stack,
+                        user_id = self.user_id, 
+                        current_bet = self.current_bet, 
+                        is_folded = self.is_folded, 
+                        is_all_in = self.is_all_in,
+                        )
         player.hand = [c.to_domain() for c in self.hand]
         return player
 

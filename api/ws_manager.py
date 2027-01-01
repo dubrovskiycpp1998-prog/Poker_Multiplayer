@@ -28,7 +28,8 @@ class ConnectionManager:
         self.active_connections: dict[str, dict[int, WebSocket]] = {}
         
 
-    async def connect(self, table_id: str, player_idx: int,  websocket: WebSocket):
+    async def connect(self, table_id: str, player_idx: int,  
+                      websocket: WebSocket):
         """
           Входной контроль и рукопожатие
 
@@ -42,7 +43,8 @@ class ConnectionManager:
         if player_idx not in (0, 1): 
             await websocket.close(code=1008) 
             return
-        #* Защита от дублей, не дает двум вкладкам браузера зайти под одним игроком.  
+        #* Защита от дублей, не дает двум вкладкам 
+        # браузера зайти под одним игроком.  
         if table_id not in self.active_connections:
             self.active_connections[table_id] = {}
         if player_idx in self.active_connections[table_id]:

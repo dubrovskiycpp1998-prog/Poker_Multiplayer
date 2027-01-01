@@ -16,8 +16,8 @@
 """
 
 import asyncio
-
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from sqlalchemy import select
+from fastapi import Depends, FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
@@ -26,7 +26,13 @@ import os
 
 
 from api.ws_manager import ConnectionManager
+from db.models import User
+from db.session import get_db
+from schemas.users import LoginRequest, UserResponse
 from services.room_service import RoomService
+from sqlalchemy.ext.asyncio import AsyncSession
+from db.session import engine, AsyncSessionLocal
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -48,12 +54,13 @@ async def lifespan(app: FastAPI):
         if worker_task is not None:
             worker_task.cancel()
             await asyncio.gather(worker_task, return_exceptions = True)
-            await redis_client.aclose()
+        await redis_client.aclose()
+        await engine.dispose()
     
 
 app = FastAPI(lifespan=lifespan)
 
-room_service = RoomService()
+room_service = RoomService(session_factory = AsyncSessionLocal)
 manager = ConnectionManager()
 
 
@@ -88,7 +95,10 @@ room_service.on_timer_tick = notify_timer
 
 
 @app.websocket("/ws/{table_id}/{player_idx}")
-async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
+async def get_websocket(websocket: WebSocket, table_id: str, 
+                        player_idx: int, user_id: int):
+
+    
     """
     Жизненный цикл подключения
 
@@ -112,6 +122,16 @@ async def get_websocket(websocket: WebSocket, table_id: str, player_idx: int):
     #* room_service.create_table(table_id) — создает стол 
     #* (или ничего не делает, если первый игрок его уже создал).
     await room_service.create_table(table_id)
+
+    try:
+        await room_service.seat_player(table_id, player_idx, user_id)
+    except ValueError as e:
+        await manager.send_error(table_id, player_idx, 
+                           str(e))
+        manager.disconnect(table_id, player_idx)
+        await websocket.close(code = 1008)
+        return
+        
 
     #*как только за стол сел второй игрок, 
     #* автоматически начинается первая раздача
@@ -175,6 +195,31 @@ def read_root():
 #* подключает папку static, чтобы браузер мог загружать из нее 
     #* JS-скрипты и CSS-стили.
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.post("/api/login", response_model = UserResponse)
+async def post_login(payload: LoginRequest, 
+               db: AsyncSession = Depends(get_db)):
+
+    result = await db.execute(select(User).
+                            where(User.username == payload.username))
+
+    user = result.scalar_one_or_none()
+
+    if user is None:
+        user = User(username = payload.username, balance = 1000)
+
+        db.add(user)
+
+        await db.commit()
+
+        await db.refresh(user)
+
+    return user
+
+
+
+    
+
 
 
     

@@ -5,6 +5,10 @@ from core.table import PokerTable
 from core.models import Player
 from schemas.storage import TableSchema 
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from sqlalchemy import select
+from db.models import User, HandHistory
 
 class RoomService:
     """
@@ -20,7 +24,9 @@ class RoomService:
 
     """
 
-    def __init__(self):
+    def __init__(self, 
+                 session_factory: async_sessionmaker[AsyncSession] | 
+                 None = None):
         """
             Конструктор словарь tables, timers
 
@@ -43,6 +49,7 @@ class RoomService:
             если снаружи (из server.py) в них передали обработчики.
 
         """
+        self.session_factory = session_factory
         #self.tables: dict[str, PokerTable] = {}
         #self.timers: dict[str, asyncio.Task] = {}
         self.on_state_changed = None
@@ -51,6 +58,9 @@ class RoomService:
         self.timers_key = "active_timers"
         self.turn_timeout = 30
         self.table_ttl = 3600
+
+        
+
 
     def _get_key(self, table_id: str) -> str:
         return f"table:{table_id}"
@@ -120,9 +130,23 @@ class RoomService:
             return TableSchema.model_validate_json(raw_data).to_domain()
         else:
             #* Создание стола
-            table = PokerTable([(Player("Player 0", 2000)), (Player("Player 1", 2000))])
+            table = PokerTable([(Player("Player 0", 2000, user_id = None)), (Player("Player 1", 2000, user_id = None))])
             await self._save_table(table_id, table)
             return table
+
+    async def seat_player(self, table_id: str, 
+                          player_idx: int, user_id: int) -> None:
+        table = await self.get_table(table_id)
+
+        opponent = table.players[1 - player_idx]
+
+        if opponent.user_id == user_id:
+            raise ValueError("Вы уже сидите за этим столом")
+
+        table.players[player_idx].user_id = user_id
+
+        await self._save_table(table_id, table)
+
 
     async def process_action(self, table_id: str, player_idx: int, action: str, amount: int = 0) -> None:
         """
@@ -162,6 +186,33 @@ class RoomService:
         #* table.handle_action(...)
         table.handle_action(action=action, amount=amount)
         await self._save_table(table_id, table)
+
+        if table.stage == "SHOWDOWN" and self.session_factory is not None:
+            p0 = table.players[0]
+            p1 = table.players[1]
+
+            if p0.user_id is not None and p1.user_id is not None:
+                winner_id = table.player_winner.user_id if table.player_winner is not None else None
+
+                board_cards = [str(card) for card in table.board]
+
+                async with self.session_factory() as session:
+                    async with session.begin():
+                        hand_history = HandHistory(table_id = table_id, 
+                                                player0_id = p0.user_id,
+                                                player1_id = p1.user_id,
+                                                winner_id = winner_id,
+                                                pot = table.pot,
+                                                board = board_cards) 
+                        session.add(hand_history)
+
+                        result = await session.execute(select(User).where(User.id.in_([p0.user_id, p1.user_id])))
+
+                        for user in result.scalars():
+                            if user.id == p0.user_id:
+                                user.balance = p0.stack
+                            else:
+                                user.balance = p1.stack
 
         """
         Запуск нового таймера: если после этого хода раздача не 
